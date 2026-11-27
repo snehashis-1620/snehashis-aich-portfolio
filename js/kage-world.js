@@ -1122,6 +1122,99 @@
     mist.position.set(0, F - 1.4, TEMPLE_Z + 10);
     mist.renderOrder = 2;
     scene.add(mist);
+
+    /* Orbiting obsidian/crimson geometric prisms around mid-sanctuary */
+    WORLD.prisms = [];
+    const prismGeo = new THREE.OctahedronGeometry(0.42, 0);
+    const prismWireGeo = new THREE.OctahedronGeometry(0.56, 0);
+    const prismMat = new THREE.MeshStandardMaterial({
+      color: 0x161d24,
+      roughness: 0.25,
+      metalness: 0.85,
+      emissive: 0x450b09,
+      emissiveIntensity: 0.45
+    });
+    const prismWireMat = new THREE.MeshBasicMaterial({
+      color: hdr(2.2, 0.36, 0.28),
+      wireframe: true,
+      transparent: true,
+      opacity: 0.55,
+      toneMapped: false
+    });
+    for (let i = 0; i < (LOW ? 4 : 6); i++) {
+      const wrap = new THREE.Group();
+      const coreMesh = new THREE.Mesh(prismGeo, prismMat);
+      const wireMesh = new THREE.Mesh(prismWireGeo, prismWireMat);
+      wrap.add(coreMesh);
+      wrap.add(wireMesh);
+      const ang = (i / 6) * TAU;
+      const rad = 10.5 + (i % 2) * 4.5;
+      wrap.userData = { ang, rad, y0: 4.5 + (i % 3) * 2.6, sp: 0.11 + i * 0.018, bob: 0.9 + i * 0.25 };
+      wrap.position.set(Math.cos(ang) * rad, wrap.userData.y0, -24 + Math.sin(ang) * 8);
+      scene.add(wrap);
+      WORLD.prisms.push(wrap);
+    }
+
+    /* Additive twilight data filaments sweeping behind entry portal */
+    WORLD.filaments = [];
+    if (!LOW) {
+      [-15, -28].forEach((fz, idx) => {
+        const seg = 96;
+        const geo = new THREE.PlaneGeometry(48, 2.2, seg, 1);
+        const mat = new THREE.ShaderMaterial({
+          uniforms: { uT: WORLD.uT, uIdx: { value: idx } },
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          vertexShader:
+            'uniform float uT; uniform float uIdx; varying vec2 vUv;\n' +
+            'void main(){ vUv = uv; vec3 p = position;\n' +
+            ' p.y += sin(p.x * 0.22 + uT * (0.45 + uIdx * 0.2) + uIdx * 2.0) * 1.35;\n' +
+            ' p.z += cos(p.x * 0.16 - uT * 0.32) * 1.4;\n' +
+            ' gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+          fragmentShader:
+            'uniform float uT; uniform float uIdx; varying vec2 vUv;\n' +
+            'void main(){ float band = smoothstep(0.0, 0.5, vUv.y) * smoothstep(1.0, 0.5, vUv.y);\n' +
+            ' float edge = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);\n' +
+            ' float pulse = 0.45 + 0.55 * sin(vUv.x * 16.0 - uT * (1.2 + uIdx * 0.5));\n' +
+            ' vec3 col = mix(vec3(0.88, 0.16, 0.14), vec3(0.55, 0.78, 0.96), uIdx);\n' +
+            ' gl_FragColor = vec4(col * (0.65 + 0.65 * pulse), band * edge * (0.08 + 0.08 * pulse)); }'
+        });
+        const ribbon = new THREE.Mesh(geo, mat);
+        ribbon.position.set(0, 8.2 + idx * 3.8, fz);
+        ribbon.renderOrder = 3;
+        scene.add(ribbon);
+        WORLD.filaments.push(ribbon);
+      });
+    }
+
+    /* Interactive pointer ripple pool on dark floor */
+    WORLD.ptrRipples = [];
+    const ptrRingTex = WORLD.ripples && WORLD.ripples[0] ? WORLD.ripples[0].material.map : null;
+    if (ptrRingTex || true) {
+      const rt = ptrRingTex || tx(texGlow('rgba(255,90,60,0.65)', 'rgba(223,231,224,0.22)'));
+      for (let i = 0; i < 6; i++) {
+        const pr = new THREE.Mesh(
+          new THREE.PlaneGeometry(1, 1),
+          new THREE.MeshBasicMaterial({
+            map: rt,
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            color: i % 2 === 0 ? 0xff7054 : 0xcbd5d0,
+            opacity: 0
+          })
+        );
+        pr.rotation.x = -Math.PI / 2;
+        pr.renderOrder = 8;
+        pr.userData = { active: false, t: 0 };
+        scene.add(pr);
+        WORLD.ptrRipples.push(pr);
+      }
+      WORLD.ptrRippleIdx = 0;
+      WORLD.lastPtrRipple = 0;
+    }
   }
 
   /* Crimson Eclipse Moon */
@@ -2890,9 +2983,38 @@ void main () {
         const st = clamp((WORD.reveal - i * 0.045) / 0.62, 0, 1);
         const e = easeOut(st);
         const bob = (!REDUCE && e > 0.95) ? Math.sin(clock * 1.15 + i * 0.55) * 0.16 * WORD.group.scale.y : 0;
+        const sheen = (!REDUCE && e > 0.95) ? (0.90 + 0.10 * Math.sin(clock * 1.4 + i * 0.48)) : 1;
         g.position.y = g.userData.baseY - (1 - e) * (WORD.ink.asc * 1.15) + bob;
-        g.material.opacity = e * (1 - near * 0.96);
+        g.material.opacity = e * sheen * (1 - near * 0.96);
         g.visible = g.material.opacity > 0.004;
+      });
+    }
+
+    if (WORLD.prisms && !REDUCE) {
+      WORLD.prisms.forEach((p, idx) => {
+        const u = p.userData;
+        const a = u.ang + clock * u.sp;
+        p.position.x = Math.cos(a) * u.rad;
+        p.position.z = -24 + Math.sin(a) * (u.rad * 0.52);
+        p.position.y = u.y0 + Math.sin(clock * u.bob + idx) * 0.65;
+        p.rotation.y += dt * (0.5 + idx * 0.08);
+        p.rotation.x += dt * 0.22;
+      });
+    }
+
+    if (WORLD.ptrRipples && !REDUCE) {
+      WORLD.ptrRipples.forEach((r) => {
+        const u = r.userData;
+        if (!u.active) return;
+        u.t += dt * 1.1;
+        if (u.t >= 1) {
+          u.active = false;
+          r.material.opacity = 0;
+          return;
+        }
+        const s = 0.6 + u.t * 5.4;
+        r.scale.set(s, s, 1);
+        r.material.opacity = Math.sin(u.t * Math.PI) * 0.34;
       });
     }
 
@@ -3069,6 +3191,15 @@ void main () {
     window.addEventListener('pointermove', (e) => {
       RIG.tmx = (e.clientX / vpW()) * 2 - 1;
       RIG.tmy = -((e.clientY / vpH()) * 2 - 1);
+      if (!REDUCE && !COARSE && WORLD.ptrRipples && clock - WORLD.lastPtrRipple > 0.22 && window.scrollY < vpH() * 0.9) {
+        WORLD.lastPtrRipple = clock;
+        const r = WORLD.ptrRipples[WORLD.ptrRippleIdx % WORLD.ptrRipples.length];
+        WORLD.ptrRippleIdx++;
+        r.position.set(RIG.tmx * 10.5, 0.04, -5.0 + RIG.tmy * 6.5);
+        r.scale.setScalar(0.5);
+        r.userData.t = 0;
+        r.userData.active = true;
+      }
     }, { passive: true });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) running = false;

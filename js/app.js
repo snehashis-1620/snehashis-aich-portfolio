@@ -288,9 +288,34 @@
   }
 
   /* ---------------------------------------------- 5. Text & Scroll Reveals */
+  function splitNameChars() {
+    const heroName = $('.hero-name');
+    if (!heroName) return;
+    $$('[data-char-reveal]', heroName).forEach((line, lineIdx) => {
+      if (line.dataset.charReady === 'true') return;
+      const text = line.textContent.trim();
+      if (!text) return;
+      line.dataset.charReady = 'true';
+      line.setAttribute('aria-hidden', 'true');
+      line.textContent = '';
+      const baseDelay = lineIdx * 220;
+      Array.from(text).forEach((ch, idx) => {
+        const mask = document.createElement('span');
+        mask.className = 'char-mask';
+        const span = document.createElement('span');
+        span.className = 'hero-char';
+        span.textContent = ch === ' ' ? '\u00A0' : ch;
+        span.style.setProperty('--char-delay', (baseDelay + idx * 36) + 'ms');
+        mask.appendChild(span);
+        line.appendChild(mask);
+      });
+    });
+  }
+
   function splitHeadingWords() {
     if (REDUCE) return;
     $$('h1.display, h2.display').forEach((heading) => {
+      if (heading.classList.contains('hero-name')) return;
       const lines = heading.querySelectorAll('.mask-line');
       const targets = lines.length ? [].slice.call(lines) : [heading];
       targets.forEach((target) => {
@@ -318,6 +343,7 @@
   }
 
   function wireReveals() {
+    splitNameChars();
     splitHeadingWords();
     const groups = new Map();
     const items = $$('[data-rv], .mask-line');
@@ -503,18 +529,26 @@
   function wireMagneticAndSpotlights() {
     if (COARSE || REDUCE) return;
 
-    // Subtle cursor spotlight gradient inside skill cards, timeline cards, stats & portraits
-    $$('.les, .tl-item, .stats-panel, #hero-portrait-frame, .about-portrait-card').forEach((card) => {
+    // Subtle cursor spotlight gradient inside skill cards, timeline cards, stats, repos & portraits
+    $$('.les, .tl-item, .stats-panel, .repo-pill, .social-row, #hero-portrait-frame, .about-portrait-card').forEach((card) => {
       card.addEventListener('pointermove', (e) => {
         const r = card.getBoundingClientRect();
         const px = ((e.clientX - r.left) / Math.max(1, r.width)) * 100;
         const py = ((e.clientY - r.top) / Math.max(1, r.height)) * 100;
         card.style.setProperty('--mx', px.toFixed(1) + '%');
         card.style.setProperty('--my', py.toFixed(1) + '%');
+        if (card.classList.contains('repo-pill')) {
+          const nx = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
+          const ny = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
+          card.style.transform = `perspective(700px) rotateY(${(nx * 5).toFixed(2)}deg) rotateX(${(-ny * 5).toFixed(2)}deg) translateY(-3px)`;
+        }
       }, { passive: true });
+      if (card.classList.contains('repo-pill')) {
+        card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+      }
     });
 
-    // Gentle magnetic pull on primary pill CTAs
+    // Gentle magnetic pull + tactile click ripple on pill CTAs
     $$('.pill-btn').forEach((btn) => {
       btn.addEventListener('pointermove', (e) => {
         const r = btn.getBoundingClientRect();
@@ -524,6 +558,15 @@
       });
       btn.addEventListener('pointerleave', () => {
         btn.style.transform = '';
+      });
+      btn.addEventListener('click', (e) => {
+        const r = btn.getBoundingClientRect();
+        const rip = document.createElement('span');
+        rip.className = 'btn-ripple';
+        rip.style.left = ((e.clientX || (r.left + r.width * 0.5)) - r.left) + 'px';
+        rip.style.top = ((e.clientY || (r.top + r.height * 0.5)) - r.top) + 'px';
+        btn.appendChild(rip);
+        setTimeout(() => rip.remove(), 650);
       });
     });
   }
@@ -999,12 +1042,16 @@
       }
 
       setTimeout(() => {
+        if (nav) nav.classList.add('is-ready');
+        $('.hero-name')?.classList.add('rv-in');
+        $$('#top [data-rv], #top .mask-line').forEach((el, i) => {
+          setTimeout(() => el.classList.add('rv-in'), REDUCE ? 0 : 70 + i * 75);
+        });
+      }, REDUCE ? 0 : 180);
+
+      setTimeout(() => {
         if (preEl) preEl.classList.add('done');
         startScroll();
-        if (nav) nav.classList.add('is-ready');
-        $$('#top [data-rv], #top .mask-line').forEach((el, i) => {
-          setTimeout(() => el.classList.add('rv-in'), REDUCE ? 0 : 110 + i * 90);
-        });
         if (window.__kageWorld) window.__kageWorld.measure();
       }, REDUCE ? 0 : 520);
     }

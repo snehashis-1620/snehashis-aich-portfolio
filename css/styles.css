@@ -216,6 +216,113 @@ h1, h2, h3 { font-weight: 400; margin: 0; letter-spacing: -0.01em; }
 }
 .word-reveal.rv-in .word { opacity: 1; transform: none; }
 
+/* Signature Name Typography & Per-Character Reveal */
+.hero-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 4px;
+  text-shadow: none;
+}
+.hero-name .name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.02em 0.28em;
+}
+.name-line {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.name-line--first {
+  font-family: 'Syne', 'Onest', sans-serif;
+  font-weight: 700;
+  font-size: clamp(32px, 3.8vw, 55px);
+  letter-spacing: -0.028em;
+  line-height: 1.0;
+  text-transform: uppercase;
+}
+.name-line--last {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  text-transform: none;
+  font-size: clamp(44px, 5.2vw, 76px);
+  letter-spacing: 0.012em;
+  line-height: 0.92;
+}
+.char-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: baseline;
+  padding: 0.08em 0.07em;
+  margin: -0.08em -0.07em;
+}
+.hero-char {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 118%, 0) rotate(2deg);
+  filter: blur(5px);
+  transition: transform 0.85s var(--ease-out), opacity 0.55s ease, filter 0.65s var(--ease-out);
+  transition-delay: var(--char-delay, 0ms);
+  will-change: transform, opacity;
+}
+.name-line--first .hero-char {
+  background: linear-gradient(125deg, #ffffff 0%, #dfe7e0 48%, #a6b4ad 76%, #ffffff 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: foil-shift 9s ease-in-out infinite alternate;
+}
+.name-line--last .hero-char {
+  background: linear-gradient(115deg, #ffffff 10%, #ffded6 42%, #ff5a3c 68%, #dfe7e0 92%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: foil-shift 7s ease-in-out infinite alternate;
+}
+.hero-name.rv-in .hero-char {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+.hero-name.rv-in .hero-char:hover {
+  transform: translate3d(0, -5px, 0) scale(1.06);
+  filter: drop-shadow(0 6px 22px rgba(224, 35, 28, 0.52));
+  transition-delay: 0ms !important;
+  transition-duration: 0.26s;
+}
+@keyframes foil-shift {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+.name-flourish {
+  display: block;
+  width: clamp(190px, 23vw, 310px);
+  height: auto;
+  margin-top: 3px;
+  overflow: visible;
+  pointer-events: none;
+}
+.flourish-path,
+.flourish-accent {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: stroke-dashoffset 1.15s var(--ease-out) 0.42s, opacity 0.35s ease 0.42s;
+}
+.flourish-accent {
+  transition-delay: 0.65s;
+}
+.hero-name.rv-in .flourish-path,
+.hero-name.rv-in .flourish-accent {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
 /* ============================================================= Pill Buttons (Lumora Recipe) */
 .pill-btn {
   position: relative;
@@ -258,6 +365,20 @@ h1, h2, h3 { font-weight: 400; margin: 0; letter-spacing: -0.01em; }
   border: 1px solid var(--bone);
 }
 .pill-btn--light:hover { background: #ffffff; }
+.btn-ripple {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.42);
+  transform: scale(0);
+  pointer-events: none;
+  animation: btn-ripple-out 0.62s var(--ease-out) forwards;
+}
+@keyframes btn-ripple-out {
+  to { transform: scale(16); opacity: 0; }
+}
 .pill-btn--outline {
   background: rgba(10, 14, 18, 0.65);
   color: var(--bone);
@@ -414,7 +535,16 @@ h1, h2, h3 { font-weight: 400; margin: 0; letter-spacing: -0.01em; }
 .brand:hover { transform: scale(1.03); }
 .brand svg { width: 32px; height: 32px; display: block; }
 .brand-tx { display: flex; flex-direction: column; line-height: 1.05; gap: 3px; }
-.brand-tx b { font-size: 12px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; }
+.brand-tx b { font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; }
+.brand-tx .brand-last {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--ember);
+}
 .brand-tx i { font-style: normal; font-size: 8.5px; letter-spacing: 0.28em; color: var(--muted); text-transform: uppercase; }
 
 .nav-links {
@@ -1040,7 +1170,15 @@ h1, h2, h3 { font-weight: 400; margin: 0; letter-spacing: -0.01em; }
 }
 .sec-head .k { font-size: 10px; font-weight: 500; letter-spacing: 0.24em; text-transform: uppercase; color: var(--muted); }
 .sec-head .k b { color: var(--vermilion); font-weight: 500; }
-.rule { flex: 1 1 auto; height: 1px; background: var(--line-soft); }
+.rule {
+  flex: 1 1 auto;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(224, 35, 28, 0.45), var(--line-soft) 28%, var(--line-soft));
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.95s var(--ease-out) 0.1s;
+}
+.sec-head.rv-in .rule { transform: scaleX(1); }
 
 /* ============================================================= Chapter 01: About & Stats */
 .about-grid {
@@ -1420,6 +1558,8 @@ h1, h2, h3 { font-weight: 400; margin: 0; letter-spacing: -0.01em; }
   gap: 12px;
 }
 .repo-pill {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1427,9 +1567,22 @@ h1, h2, h3 { font-weight: 400; margin: 0; letter-spacing: -0.01em; }
   border-radius: 16px;
   border: 1px solid var(--line-soft);
   background: rgba(10, 14, 18, 0.72);
-  transition: border-color 0.3s, transform 0.3s var(--ease-out);
+  transition: border-color 0.3s, transform 0.3s var(--ease-out), box-shadow 0.35s;
 }
-.repo-pill:hover { border-color: var(--vermilion); transform: translateY(-3px); }
+.repo-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(224, 35, 28, 0.16), transparent 68%);
+  transition: opacity 0.3s;
+}
+.repo-pill:hover::before { opacity: 1; }
+.repo-pill:hover {
+  border-color: var(--vermilion);
+  box-shadow: 0 20px 44px -22px rgba(224, 35, 28, 0.35);
+}
 .repo-pill-head {
   display: flex;
   align-items: center;
@@ -1917,7 +2070,13 @@ h1, h2, h3 { font-weight: 400; margin: 0; letter-spacing: -0.01em; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-  .portrait-ring, .marquee-track { animation: none !important; }
+  .portrait-ring, .marquee-track, .hero-char { animation: none !important; }
+  .hero-char, .flourish-path, .flourish-accent, .sec-head .rule {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    stroke-dashoffset: 0 !important;
+  }
   [data-rv], .mask-line > span, .word {
     opacity: 1 !important;
     transform: none !important;
