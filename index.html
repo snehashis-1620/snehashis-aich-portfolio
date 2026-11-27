@@ -28,6 +28,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
+  <div id="scroll-progress" aria-hidden="true"></div>
 
   <!-- Live 3D WebGL World + Atmospheric Layers -->
   <canvas id="gl" aria-hidden="true"></canvas>
@@ -152,7 +153,13 @@
           <h1 class="display h-hero">
             <span class="mask-line"><span>Snehashis Aich</span></span>
           </h1>
-          <div class="hero-role" data-rv="up">Aspiring Software Developer</div>
+          <div class="hero-role" data-rv="up">
+            <span class="hero-role-prefix">Aspiring Software Developer</span>
+            <span class="hero-role-sep" aria-hidden="true">·</span>
+            <span class="hero-role-rotator" id="hero-role-rotator" aria-live="polite">
+              <span class="role-slot is-active">Python &amp; SQLite Systems</span>
+            </span>
+          </div>
           <p class="hero-sub body-lg" data-rv="up">
             B.Tech Computer Science &amp; Engineering (Artificial Intelligence) student building Python systems, machine learning data pipelines, and responsive full-stack web experiences.
           </p>
@@ -178,7 +185,9 @@
         <!-- Portrait Composition + Focus Carousel + Live 3D Peek -->
         <div class="hero-identity-col" data-rv="up">
           <div class="portrait-frame" id="hero-portrait-frame">
+            <span class="portrait-ring" aria-hidden="true"></span>
             <img data-portrait src="assets/portrait.png" alt="Portrait of Snehashis Aich" />
+            <div class="portrait-sheen" aria-hidden="true"></div>
             <div class="portrait-scrim" aria-hidden="true"></div>
             <div class="portrait-caption">
               <span>Bhubaneswar, IN</span>
@@ -212,6 +221,7 @@
 
           <a class="peek" href="#projects" data-view="3" aria-label="Jump to selected engineering systems">
             <span class="peek-fr" data-frame></span>
+            <span class="peek-live" aria-hidden="true"><i></i> LIVE 3D VIEW</span>
             <span class="peek-cap">
               <b>Live 3D Camera</b>
               <i>Monolith Axis ↗</i>
@@ -308,14 +318,34 @@
       </div>
     </section>
 
-    <!-- ────────────────────────────────── LUMORA BRAND PILL BAND ────────────────────────────────── -->
+    <!-- ────────────────────────────────── LUMORA BRAND PILL BAND + KINETIC TICKER ────────────────────────────────── -->
     <section class="create-band" aria-label="Engineering ethos">
-      <ul class="create-list">
+      <ul class="create-list" id="create-list">
         <li data-rv="up"><div class="create-pill create-pill--light">Code</div></li>
         <li data-rv="up"><div class="create-pill create-pill--crimson">Build</div></li>
         <li data-rv="up"><div class="create-pill create-pill--dark" aria-hidden="true">→</div></li>
         <li data-rv="up"><div class="create-pill create-pill--ghost">Ship</div></li>
       </ul>
+      <div class="marquee-strip" aria-hidden="true">
+        <div class="marquee-track">
+          <span>Python 3 Architecture</span><i>◆</i>
+          <span>SQLite &amp; Relational Systems</span><i>◆</i>
+          <span>Scikit-Learn &amp; EDA</span><i>◆</i>
+          <span>Power BI Intelligence</span><i>◆</i>
+          <span>React &amp; Next.js</span><i>◆</i>
+          <span>Three.js &amp; WebGL2 Shaders</span><i>◆</i>
+          <span>Data Structures &amp; Algorithms</span><i>◆</i>
+          <span>B.Tech CSE (AI) · 2024–2028</span><i>◆</i>
+          <span>Python 3 Architecture</span><i>◆</i>
+          <span>SQLite &amp; Relational Systems</span><i>◆</i>
+          <span>Scikit-Learn &amp; EDA</span><i>◆</i>
+          <span>Power BI Intelligence</span><i>◆</i>
+          <span>React &amp; Next.js</span><i>◆</i>
+          <span>Three.js &amp; WebGL2 Shaders</span><i>◆</i>
+          <span>Data Structures &amp; Algorithms</span><i>◆</i>
+          <span>B.Tech CSE (AI) · 2024–2028</span><i>◆</i>
+        </div>
+      </div>
     </section>
 
     <!-- ────────────────────────────────── CHAPTER 02: PROJECTS SHOWCASE ────────────────────────────────── -->

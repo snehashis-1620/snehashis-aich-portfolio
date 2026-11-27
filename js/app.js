@@ -216,6 +216,14 @@
     }
 
     // Skills Atlas (6 verified categories — zero invented percentages)
+    const SKILL_ICONS = [
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>',
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><line x1="6" y1="7" x2="6.01" y2="7"/><line x1="6" y1="17" x2="6.01" y2="17"/></svg>',
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>',
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/></svg>',
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>'
+    ];
     const skillsGrid = $('#skills-grid');
     if (skillsGrid) {
       skillsGrid.innerHTML = DATA.skills
@@ -223,7 +231,10 @@
           (cat, i) => `
           <div class="les" data-les="${i}" data-rv="up">
             <div class="les-top">
-              <span class="k">${cat.num}</span>
+              <span class="les-id">
+                <span class="les-icon" aria-hidden="true">${SKILL_ICONS[i] || SKILL_ICONS[0]}</span>
+                <span class="k">${cat.num}</span>
+              </span>
               <span class="les-count">${cat.items.length} Tools</span>
             </div>
             <h3>${cat.category}</h3>
@@ -244,8 +255,8 @@
       timelineList.innerHTML = DATA.timeline
         .map(
           (item, i) => `
-          <li class="tl-item" data-rv="up" style="--rv-delay:${i * 90}ms">
-            <div class="tl-node" aria-hidden="true"></div>
+          <li class="tl-item ${i === 0 ? 'tl-item--active' : ''}" data-rv="up" style="--rv-delay:${i * 90}ms">
+            <div class="tl-node ${i === 0 ? 'tl-node--active' : ''}" aria-hidden="true"></div>
             <div class="tl-meta">
               <span class="tl-period">${item.period}</span>
               <span class="tl-badge">${item.badge}</span>
@@ -332,7 +343,7 @@
       { rootMargin: '0px 0px 8% 0px', threshold: 0.01 }
     );
     items.forEach((el) => {
-      if (!el.closest('#hero')) io.observe(el);
+      if (!el.closest('#top')) io.observe(el);
     });
   }
 
@@ -370,7 +381,7 @@
 
   /* ---------------------------------------------- 6. Hero Exit & Interactions */
   function wireHeroExit() {
-    const hero = $('#hero');
+    const hero = $('#top');
     if (!hero || REDUCE) return;
     const seq = [
       { el: $('.peek'), at: 0.0, span: 0.28, blur: 10 },
@@ -444,10 +455,121 @@
       renderDots();
     }
 
+    let hovered = false;
+    let timer = null;
+    const schedule = () => {
+      if (REDUCE) return;
+      clearInterval(timer);
+      timer = setInterval(() => {
+        if (!hovered && document.visibilityState === 'visible') swap(1);
+      }, 4800);
+    };
+
     renderDots();
-    if (prevBtn) prevBtn.addEventListener('click', (e) => { e.stopPropagation(); swap(-1); });
-    if (nextBtn) nextBtn.addEventListener('click', (e) => { e.stopPropagation(); swap(1); });
-    card.addEventListener('click', () => swap(1));
+    schedule();
+    card.addEventListener('pointerenter', () => { hovered = true; });
+    card.addEventListener('pointerleave', () => { hovered = false; });
+    if (prevBtn) prevBtn.addEventListener('click', (e) => { e.stopPropagation(); swap(-1); schedule(); });
+    if (nextBtn) nextBtn.addEventListener('click', (e) => { e.stopPropagation(); swap(1); schedule(); });
+    card.addEventListener('click', () => { swap(1); schedule(); });
+  }
+
+  function wireHeroRoleRotator() {
+    const wrap = $('#hero-role-rotator');
+    if (!wrap || REDUCE) return;
+    const roles = [
+      'Python & SQLite Systems',
+      'B.Tech CSE (AI) Student',
+      'Scikit-Learn & Power BI',
+      'Full-Stack Web Apps'
+    ];
+    let idx = 0;
+    setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      idx = (idx + 1) % roles.length;
+      const cur = wrap.querySelector('.role-slot');
+      if (!cur) return;
+      cur.classList.add('is-leaving');
+      setTimeout(() => {
+        cur.textContent = roles[idx];
+        cur.classList.remove('is-leaving');
+        cur.classList.add('is-entering');
+        void cur.offsetWidth;
+        cur.classList.remove('is-entering');
+      }, 240);
+    }, 3400);
+  }
+
+  function wireMagneticAndSpotlights() {
+    if (COARSE || REDUCE) return;
+
+    // Subtle cursor spotlight gradient inside skill cards, timeline cards, stats & portraits
+    $$('.les, .tl-item, .stats-panel, #hero-portrait-frame, .about-portrait-card').forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        const r = card.getBoundingClientRect();
+        const px = ((e.clientX - r.left) / Math.max(1, r.width)) * 100;
+        const py = ((e.clientY - r.top) / Math.max(1, r.height)) * 100;
+        card.style.setProperty('--mx', px.toFixed(1) + '%');
+        card.style.setProperty('--my', py.toFixed(1) + '%');
+      }, { passive: true });
+    });
+
+    // Gentle magnetic pull on primary pill CTAs
+    $$('.pill-btn').forEach((btn) => {
+      btn.addEventListener('pointermove', (e) => {
+        const r = btn.getBoundingClientRect();
+        const dx = clamp((e.clientX - (r.left + r.width * 0.5)) * 0.14, -7, 7);
+        const dy = clamp((e.clientY - (r.top + r.height * 0.5)) * 0.14, -5, 5);
+        btn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(1.03)`;
+      });
+      btn.addEventListener('pointerleave', () => {
+        btn.style.transform = '';
+      });
+    });
+  }
+
+  function wireScrollProgressAndParallax() {
+    const bar = $('#scroll-progress');
+    const pills = $$('#create-list .create-pill');
+    const aboutImg = $('.about-portrait-card img');
+    if (!bar && !pills.length) return;
+
+    const update = () => {
+      const maxS = Math.max(1, document.documentElement.scrollHeight - (window.innerHeight || document.documentElement.clientHeight));
+      const ratio = clamp(window.scrollY / maxS, 0, 1);
+      if (bar) bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+
+      if (!REDUCE && pills.length) {
+        const band = $('#create-list');
+        if (band) {
+          const r = band.getBoundingClientRect();
+          const vh = window.innerHeight || 900;
+          if (r.top < vh + 100 && r.bottom > -100) {
+            const centerOffset = clamp((r.top + r.height * 0.5 - vh * 0.5) / vh, -1, 1);
+            pills.forEach((pill, i) => {
+              const dir = i % 2 === 0 ? -1 : 1;
+              pill.style.setProperty('--p-shift', `${(centerOffset * dir * 10).toFixed(1)}px`);
+            });
+          }
+        }
+      }
+
+      if (!REDUCE && aboutImg && !COARSE) {
+        const card = aboutImg.closest('.about-portrait-card');
+        if (card) {
+          const r = card.getBoundingClientRect();
+          const vh = window.innerHeight || 900;
+          if (r.top < vh && r.bottom > 0) {
+            const p = clamp((r.top + r.height * 0.5 - vh * 0.5) / vh, -0.5, 0.5);
+            aboutImg.style.transform = `scale(1.06) translate3d(0, ${(p * -16).toFixed(1)}px, 0)`;
+          }
+        }
+      }
+    };
+
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
+    update();
   }
 
   function wirePortraitTilt() {
@@ -616,6 +738,7 @@
       btn.addEventListener('click', () => {
         const filter = btn.dataset.filter || 'all';
         $$('.filter-pill').forEach((b) => b.classList.toggle('is-active', b === btn));
+        $('#projects-cards')?.classList.toggle('is-filtered', filter !== 'all');
         $$('#projects-cards .card').forEach((card) => {
           const match = filter === 'all' || card.dataset.filter === filter;
           card.classList.toggle('is-hidden', !match);
@@ -757,7 +880,8 @@
         if (!name || !email || !message) return;
 
         const submitBtn = $('#req-submit');
-        if (submitBtn) submitBtn.textContent = 'Opening mail…';
+        const submitLbl = submitBtn?.querySelector('span');
+        if (submitLbl) submitLbl.textContent = 'Opening mail…';
 
         const subject = encodeURIComponent(`Portfolio Inquiry from ${name}`);
         const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`);
@@ -767,7 +891,7 @@
         setTimeout(() => {
           $('#req-form-view')?.setAttribute('hidden', '');
           $('#req-success-view')?.removeAttribute('hidden');
-          if (submitBtn) submitBtn.textContent = 'Send Message';
+          if (submitLbl) submitLbl.textContent = 'Send Message';
         }, 280);
       });
     }
@@ -821,7 +945,10 @@
     wireStatsCountUp();
     wireHeroExit();
     wireHeroCardCarousel();
+    wireHeroRoleRotator();
     wirePortraitTilt();
+    wireMagneticAndSpotlights();
+    wireScrollProgressAndParallax();
     wireNavAndRail();
     wireNavMenu();
     wireProjectInteractions();
@@ -875,7 +1002,7 @@
         if (preEl) preEl.classList.add('done');
         startScroll();
         if (nav) nav.classList.add('is-ready');
-        $$('#hero [data-rv], #hero .mask-line').forEach((el, i) => {
+        $$('#top [data-rv], #top .mask-line').forEach((el, i) => {
           setTimeout(() => el.classList.add('rv-in'), REDUCE ? 0 : 110 + i * 90);
         });
         if (window.__kageWorld) window.__kageWorld.measure();

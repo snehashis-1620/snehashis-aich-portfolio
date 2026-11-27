@@ -1022,6 +1022,76 @@
     scene.add(g);
     WORLD.temple = g;
 
+    /* Gyroscopic dual titanium & crimson orbital astrolabe above citadel crown */
+    const orbitGroup = new THREE.Group();
+    orbitGroup.position.set(0, F + 15.8, TEMPLE_Z);
+    const outerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(6.8, 0.045, 8, 96),
+      new THREE.MeshBasicMaterial({
+        color: hdr(0.85, 0.92, 0.98),
+        transparent: true,
+        opacity: 0.34,
+        fog: true
+      })
+    );
+    outerRing.rotation.x = Math.PI * 0.38;
+    orbitGroup.add(outerRing);
+
+    const innerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(4.9, 0.04, 8, 84),
+      new THREE.MeshBasicMaterial({
+        color: hdr(2.2, 0.32, 0.24),
+        transparent: true,
+        opacity: 0.52,
+        fog: true,
+        toneMapped: false
+      })
+    );
+    innerRing.rotation.set(-Math.PI * 0.32, Math.PI * 0.16, 0);
+    orbitGroup.add(innerRing);
+
+    const outerNode = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.24, 0),
+      crimsonRim
+    );
+    outerNode.position.set(6.8, 0, 0);
+    outerRing.add(outerNode);
+
+    const innerNode = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.18, 0),
+      new THREE.MeshBasicMaterial({ color: hdr(1.6, 1.8, 2.0), toneMapped: false })
+    );
+    innerNode.position.set(-4.9, 0, 0);
+    innerRing.add(innerNode);
+
+    scene.add(orbitGroup);
+    WORLD.orbitRings = { group: orbitGroup, outer: outerRing, inner: innerRing };
+
+    /* Ascending telemetry scanlines across citadel facade */
+    WORLD.scanPulses = [];
+    [0, 1].forEach((idx) => {
+      const scan = new THREE.Mesh(
+        new THREE.BoxGeometry(idx === 0 ? 14.2 : 10.6, 0.06, idx === 0 ? 8.4 : 6.4),
+        new THREE.MeshBasicMaterial({
+          color: hdr(2.4, 0.38, 0.26),
+          transparent: true,
+          opacity: 0.28,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          toneMapped: false
+        })
+      );
+      scan.position.set(0, F + 0.5, TEMPLE_Z);
+      scan.userData = {
+        minY: F + 0.4,
+        span: idx === 0 ? 5.0 : 10.6,
+        speed: idx === 0 ? 0.22 : 0.16,
+        phase: idx * 0.5
+      };
+      scene.add(scan);
+      WORLD.scanPulses.push(scan);
+    });
+
     const spill = new THREE.Mesh(
       new THREE.PlaneGeometry(30, 16),
       new THREE.MeshBasicMaterial({
@@ -2084,14 +2154,14 @@ void main () {
     const W = c.width, H = c.height;
 
     const bg = x.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#070b10');
-    bg.addColorStop(0.55, '#0b1016');
-    bg.addColorStop(1, '#12090b');
+    bg.addColorStop(0, '#060a0e');
+    bg.addColorStop(0.52, '#0b1016');
+    bg.addColorStop(1, '#15090b');
     x.fillStyle = bg;
     x.fillRect(0, 0, W, H);
 
-    // Subtle engineering coordinate grid
-    x.strokeStyle = 'rgba(223,231,224,0.05)';
+    // Subtle engineering coordinate grid + corner calibration ticks
+    x.strokeStyle = 'rgba(223,231,224,0.055)';
     x.lineWidth = 1;
     const step = Math.round(W / 10);
     for (let gx = step; gx < W; gx += step) {
@@ -2101,46 +2171,71 @@ void main () {
       x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke();
     }
 
+    // Subtle silver framing crosshair marks
+    x.strokeStyle = 'rgba(223,231,224,0.22)';
+    x.lineWidth = 1.5;
+    const m = Math.round(W * 0.08), tk = Math.round(W * 0.035);
+    [[m, m, 1, 1], [W - m, m, -1, 1], [m, H * 0.58, 1, -1], [W - m, H * 0.58, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+      x.beginPath();
+      x.moveTo(cx, cy + sy * tk); x.lineTo(cx, cy); x.lineTo(cx + sx * tk, cy);
+      x.stroke();
+    });
+
     if (type === 'gymflow') {
-      // Atmospheric crimson radial glow + database/HTTP telemetry visualization
-      const rg = x.createRadialGradient(W * 0.72, H * 0.26, 8, W * 0.72, H * 0.26, W * 0.6);
-      rg.addColorStop(0, 'rgba(224,35,28,0.45)');
+      const rg = x.createRadialGradient(W * 0.72, H * 0.26, 8, W * 0.72, H * 0.26, W * 0.62);
+      rg.addColorStop(0, 'rgba(224,35,28,0.52)');
+      rg.addColorStop(0.45, 'rgba(224,35,28,0.14)');
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = rg;
+      x.fillRect(0, 0, W, H);
+
+      // Zero-dependency SQLite + HTTP Server architectural card stack
+      const bx = W * 0.12, by = H * 0.18, bw = W * 0.76, bh = H * 0.36;
+      x.fillStyle = 'rgba(10,14,18,0.80)';
+      x.fillRect(bx, by, bw, bh);
+      x.strokeStyle = 'rgba(223,231,224,0.26)';
+      x.strokeRect(bx, by, bw, bh);
+
+      // Header bar + PBKDF2 indicator
+      x.fillStyle = 'rgba(224,35,28,0.92)';
+      x.fillRect(bx + 16, by + 18, 9, 9);
+      x.fillStyle = 'rgba(223,231,224,0.7)';
+      x.font = '600 ' + Math.round(W * 0.032) + 'px Onest, sans-serif';
+      x.fillText('SQLITE · THREADING_HTTP · PBKDF2', bx + 34, by + 26);
+
+      // Relational table flow nodes
+      for (let i = 0; i < 4; i++) {
+        const y = by + 48 + i * ((bh - 66) / 4);
+        const wRatio = 0.42 + ((i * 7) % 5) * 0.10;
+        x.fillStyle = 'rgba(223,231,224,0.10)';
+        x.fillRect(bx + 16, y, bw - 32, 16);
+        x.fillStyle = i % 2 === 0 ? 'rgba(224,35,28,0.55)' : 'rgba(223,231,224,0.28)';
+        x.fillRect(bx + 16, y, (bw - 32) * wRatio, 16);
+      }
+
+      // Concentric telemetry radar ring
+      x.strokeStyle = 'rgba(255,90,60,0.45)';
+      x.lineWidth = 1.6;
+      x.beginPath(); x.arc(W * 0.74, H * 0.27, W * 0.11, 0, TAU); x.stroke();
+      x.strokeStyle = 'rgba(223,231,224,0.24)';
+      x.beginPath(); x.arc(W * 0.74, H * 0.27, W * 0.16, 0.4, Math.PI * 1.45); x.stroke();
+    } else if (type === 'mediqueue') {
+      const rg = x.createRadialGradient(W * 0.64, H * 0.44, 8, W * 0.64, H * 0.44, W * 0.58);
+      rg.addColorStop(0, 'rgba(255,90,60,0.46)');
       rg.addColorStop(0.5, 'rgba(224,35,28,0.12)');
       rg.addColorStop(1, 'rgba(0,0,0,0)');
       x.fillStyle = rg;
       x.fillRect(0, 0, W, H);
 
-      // Architectural wireframe server/table cards
-      x.strokeStyle = 'rgba(223,231,224,0.22)';
-      x.fillStyle = 'rgba(10,14,18,0.72)';
-      const bx = W * 0.12, by = H * 0.20, bw = W * 0.76, bh = H * 0.38;
-      x.fillRect(bx, by, bw, bh);
-      x.strokeRect(bx, by, bw, bh);
-
-      x.fillStyle = 'rgba(224,35,28,0.85)';
-      x.fillRect(bx + 18, by + 22, 8, 8);
-      x.fillStyle = 'rgba(223,231,224,0.4)';
-      x.fillRect(bx + 36, by + 24, bw * 0.35, 3);
-
-      // Schema bars
-      for (let i = 0; i < 5; i++) {
-        const y = by + 56 + i * ((bh - 76) / 5);
-        x.fillStyle = i % 2 === 0 ? 'rgba(223,231,224,0.12)' : 'rgba(224,35,28,0.22)';
-        x.fillRect(bx + 18, y, bw * (0.45 + (i % 3) * 0.14), 10);
-      }
-    } else if (type === 'mediqueue') {
-      const rg = x.createRadialGradient(W * 0.64, H * 0.48, 8, W * 0.64, H * 0.48, W * 0.56);
-      rg.addColorStop(0, 'rgba(255,90,60,0.42)');
-      rg.addColorStop(0.5, 'rgba(224,35,28,0.10)');
-      rg.addColorStop(1, 'rgba(0,0,0,0)');
-      x.fillStyle = rg;
-      x.fillRect(0, 0, W, H);
-
-      // Five interconnected workflow nodes (5 pages)
+      // Five interconnected hospital queue flow modules (5 JS pages)
       const pts = [
-        [0.24, 0.24], [0.56, 0.20], [0.76, 0.40], [0.46, 0.50], [0.22, 0.46]
+        [0.20, 0.23, '01 INTAKE'],
+        [0.54, 0.19, '02 TRIAGE'],
+        [0.78, 0.37, '03 QUEUE'],
+        [0.48, 0.49, '04 SLOT'],
+        [0.22, 0.44, '05 STORE']
       ];
-      x.strokeStyle = 'rgba(223,231,224,0.25)';
+      x.strokeStyle = 'rgba(223,231,224,0.32)';
       x.lineWidth = 2;
       x.beginPath();
       pts.forEach(([px, py], i) => {
@@ -2150,50 +2245,70 @@ void main () {
       x.closePath();
       x.stroke();
 
-      pts.forEach(([px, py], i) => {
-        x.fillStyle = i === 2 ? '#e0231c' : '#dfe7e0';
+      // Inner triage cross-link
+      x.strokeStyle = 'rgba(255,90,60,0.42)';
+      x.setLineDash([4, 4]);
+      x.beginPath();
+      x.moveTo(W * pts[0][0], H * pts[0][1]);
+      x.lineTo(W * pts[2][0], H * pts[2][1]);
+      x.lineTo(W * pts[4][0], H * pts[4][1]);
+      x.stroke();
+      x.setLineDash([]);
+
+      x.font = '600 ' + Math.round(W * 0.028) + 'px Onest, sans-serif';
+      pts.forEach(([px, py, lbl], i) => {
+        const active = i === 2;
+        x.fillStyle = active ? '#e0231c' : '#dfe7e0';
         x.beginPath();
-        x.arc(W * px, H * py, i === 2 ? 12 : 7, 0, TAU);
+        x.arc(W * px, H * py, active ? 11 : 6.5, 0, TAU);
         x.fill();
-        x.strokeStyle = 'rgba(255,90,60,0.45)';
+        x.strokeStyle = active ? 'rgba(255,112,84,0.68)' : 'rgba(223,231,224,0.22)';
+        x.lineWidth = 1.5;
         x.beginPath();
-        x.arc(W * px, H * py, 20, 0, TAU);
+        x.arc(W * px, H * py, active ? 22 : 15, 0, TAU);
         x.stroke();
+        x.fillStyle = active ? '#ffffff' : 'rgba(223,231,224,0.62)';
+        x.fillText(lbl, W * px - 22, H * py + (py > 0.4 ? 32 : -20));
       });
     } else {
-      const rg = x.createRadialGradient(W * 0.48, H * 0.22, 8, W * 0.48, H * 0.22, W * 0.56);
-      rg.addColorStop(0, 'rgba(91,155,246,0.38)');
-      rg.addColorStop(0.5, 'rgba(91,155,246,0.10)');
+      const rg = x.createRadialGradient(W * 0.50, H * 0.24, 8, W * 0.50, H * 0.24, W * 0.58);
+      rg.addColorStop(0, 'rgba(91,155,246,0.42)');
+      rg.addColorStop(0.5, 'rgba(91,155,246,0.12)');
       rg.addColorStop(1, 'rgba(0,0,0,0)');
       x.fillStyle = rg;
       x.fillRect(0, 0, W, H);
 
-      // Logistic Regression S-curve + telemetry histogram
-      const baseY = H * 0.52;
-      for (let i = 0; i < 9; i++) {
-        const bh = H * (0.06 + 0.14 * Math.abs(Math.sin(i * 0.8 + 1)));
-        x.fillStyle = i === 6 ? 'rgba(224,35,28,0.65)' : 'rgba(223,231,224,0.14)';
-        x.fillRect(W * 0.14 + i * (W * 0.08), baseY - bh, W * 0.045, bh);
+      // Histogram distribution + smooth Sigmoid decision curve + confusion tiles
+      const baseY = H * 0.50;
+      for (let i = 0; i < 10; i++) {
+        const bh = H * (0.05 + 0.16 * Math.abs(Math.sin(i * 0.72 + 0.9)));
+        x.fillStyle = i === 7 ? 'rgba(224,35,28,0.72)' : 'rgba(223,231,224,0.15)';
+        x.fillRect(W * 0.13 + i * (W * 0.074), baseY - bh, W * 0.042, bh);
       }
 
-      x.strokeStyle = 'rgba(91,155,246,0.88)';
-      x.lineWidth = 3;
+      // Sigmoid area glow
+      x.strokeStyle = 'rgba(91,155,246,0.92)';
+      x.lineWidth = 3.2;
       x.beginPath();
-      for (let i = 0; i <= 40; i++) {
-        const t = i / 40;
-        const sx = W * 0.14 + t * W * 0.72;
+      for (let i = 0; i <= 48; i++) {
+        const t = i / 48;
+        const sx = W * 0.13 + t * W * 0.74;
         const sig = 1 / (1 + Math.exp(-(t * 10 - 5)));
-        const sy = H * 0.48 - sig * H * 0.26;
+        const sy = H * 0.46 - sig * H * 0.25;
         if (i === 0) x.moveTo(sx, sy);
         else x.lineTo(sx, sy);
       }
       x.stroke();
+
+      // Label pills on canvas
+      x.fillStyle = 'rgba(223,231,224,0.72)';
+      x.font = '600 ' + Math.round(W * 0.03) + 'px Onest, sans-serif';
+      x.fillText('EDA · LOGISTIC REGRESSION · POWER BI', W * 0.13, H * 0.17);
     }
 
-    // Bottom scrim for crisp card typography legibility
     const scrim = x.createLinearGradient(0, 0, 0, H);
-    scrim.addColorStop(0.35, 'rgba(3,6,9,0.05)');
-    scrim.addColorStop(1, 'rgba(3,6,9,0.86)');
+    scrim.addColorStop(0.32, 'rgba(3,6,9,0.06)');
+    scrim.addColorStop(1, 'rgba(3,6,9,0.88)');
     x.fillStyle = scrim;
     x.fillRect(0, 0, W, H);
 
@@ -2448,7 +2563,7 @@ void main () {
     { p: [0.0, 7.60, -16.0], t: [0.0, 13.0, -40.0], fov: 42 },  /* 4 journey */
     { p: [0.0, 10.5, -20.0], t: [0.0, 3.00, -34.0], fov: 46 }   /* 5 footer */
   ];
-  const RIG = { prog: 0, smooth: 0, mx: 0, my: 0, tmx: 0, tmy: 0, intro: 0, focus: -1, focusAmt: 0 };
+  const RIG = { prog: 0, smooth: 0, vel: 0, mx: 0, my: 0, tmx: 0, tmy: 0, intro: 0, focus: -1, focusAmt: 0 };
   let curveP, curveT, tmpCam;
 
   function buildRig() {
@@ -2503,6 +2618,9 @@ void main () {
 
     camera.position.copy(_p);
     camera.lookAt(_t);
+    if (!REDUCE) {
+      camera.rotation.z += clamp(RIG.vel * -0.025, -0.014, 0.014);
+    }
     if (Math.abs(camera.fov - fov) > 1e-4) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -2771,9 +2889,26 @@ void main () {
       WORD.glyphs.forEach((g, i) => {
         const st = clamp((WORD.reveal - i * 0.045) / 0.62, 0, 1);
         const e = easeOut(st);
-        g.position.y = g.userData.baseY - (1 - e) * (WORD.ink.asc * 1.15);
+        const bob = (!REDUCE && e > 0.95) ? Math.sin(clock * 1.15 + i * 0.55) * 0.16 * WORD.group.scale.y : 0;
+        g.position.y = g.userData.baseY - (1 - e) * (WORD.ink.asc * 1.15) + bob;
         g.material.opacity = e * (1 - near * 0.96);
         g.visible = g.material.opacity > 0.004;
+      });
+    }
+
+    if (WORLD.orbitRings && !REDUCE) {
+      const boost = 1 + f * 0.85;
+      WORLD.orbitRings.outer.rotation.z += dt * 0.14 * boost;
+      WORLD.orbitRings.inner.rotation.z -= dt * 0.22 * boost;
+      WORLD.orbitRings.group.position.y = PODIUM + 15.8 + Math.sin(clock * 0.55) * 0.35;
+    }
+
+    if (WORLD.scanPulses && !REDUCE) {
+      WORLD.scanPulses.forEach((scan) => {
+        const u = scan.userData;
+        const p = (clock * u.speed + u.phase) % 1;
+        scan.position.y = u.minY + p * u.span;
+        scan.material.opacity = Math.sin(p * Math.PI) * (0.22 + f * 0.16);
       });
     }
 
@@ -2833,8 +2968,10 @@ void main () {
       }
     }
 
+    const prevSmooth = RIG.smooth;
     RIG.prog = progressFor(window.scrollY);
     RIG.smooth = REDUCE ? RIG.prog : damp(RIG.smooth, RIG.prog, 5.2, dt);
+    RIG.vel = clamp((RIG.smooth - prevSmooth) / Math.max(dt, 0.008), -1.5, 1.5);
     RIG.mx = damp(RIG.mx, RIG.tmx, 2.6, dt);
     RIG.my = damp(RIG.my, RIG.tmy, 2.6, dt);
 
